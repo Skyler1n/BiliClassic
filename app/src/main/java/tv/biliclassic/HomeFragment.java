@@ -1,20 +1,24 @@
 package tv.biliclassic;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.ImageView;
-import android.widget.Toast;
 import android.support.v4.app.Fragment;
 
-import java.util.List;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
+import java.util.List;
 
 import tv.biliclassic.api.PartitionApi;
 import tv.biliclassic.model.VideoCard;
@@ -24,6 +28,21 @@ public class HomeFragment extends Fragment {
     private LinearLayout partitionsContainer;
     private int[] mainCategories;
     private Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    private static final int[] CARD_BACKGROUNDS = {
+        R.drawable.bili_intent_light,
+        R.drawable.bili_intent_dark
+    };
+
+    private static final int[] CARD_FOREGROUNDS = {
+        R.drawable.bili_intent_to_bangumi,   // 13 番剧
+        R.drawable.bili_intent_to_part,      // 11 连载
+        R.drawable.bili_intent_to_douga,     // 1 动画
+        R.drawable.bili_intent_to_ent,       // 5 娱乐
+        R.drawable.bili_intent_to_music,     // 3 音乐
+        R.drawable.bili_intent_to_game,      // 4 游戏
+        R.drawable.bili_intent_to_ent        // 36 科技
+    };
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -47,7 +66,13 @@ public class HomeFragment extends Fragment {
         TextView partitionNameView = (TextView) section.findViewById(R.id.partition_name);
         partitionNameView.setText(partitionName);
 
-        LinearLayout partitionCard = (LinearLayout) section.findViewById(R.id.partition_card);
+        ImageView cardBg = (ImageView) section.findViewById(R.id.card_background);
+        cardBg.setImageResource(CARD_BACKGROUNDS[index % 2]);
+
+        ImageView cardFg = (ImageView) section.findViewById(R.id.card_foreground);
+        cardFg.setImageResource(CARD_FOREGROUNDS[index]);
+
+        View partitionCard = section.findViewById(R.id.partition_card);
         partitionCard.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -58,20 +83,7 @@ public class HomeFragment extends Fragment {
         });
 
         final ImageView video1 = (ImageView) section.findViewById(R.id.video1_cover);
-        video1.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Toast.makeText(getActivity(), "加载中…", Toast.LENGTH_SHORT).show();
-            }
-        });
-
         final ImageView video2 = (ImageView) section.findViewById(R.id.video2_cover);
-        video2.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Toast.makeText(getActivity(), "加载中…", Toast.LENGTH_SHORT).show();
-            }
-        });
 
         loadThumbnails(tid, video1, video2);
 
@@ -92,12 +104,8 @@ public class HomeFragment extends Fragment {
                         @Override
                         public void run() {
                             if (getActivity() == null) return;
-                            if (cards.size() > 0) {
-                                loadCover(video1, cards.get(0));
-                            }
-                            if (cards.size() > 1) {
-                                loadCover(video2, cards.get(1));
-                            }
+                            if (cards.size() > 0) loadCover(video1, cards.get(0));
+                            if (cards.size() > 1) loadCover(video2, cards.get(1));
                         }
                     });
                 } catch (Exception e) {
@@ -107,71 +115,30 @@ public class HomeFragment extends Fragment {
         }).start();
     }
 
-    private void loadCover(final ImageView imageView, VideoCard card) {
-        if (card.cover == null || card.cover.length() == 0) return;
-        String url = card.cover;
-        if (url.startsWith("https://")) {
-            url = "http://" + url.substring(8);
+    private void loadCover(final ImageView imageView, final VideoCard card) {
+        String coverUrl = card.cover;
+        if (coverUrl == null || coverUrl.length() == 0) return;
+        if (coverUrl.startsWith("https://")) {
+            coverUrl = "http://" + coverUrl.substring(8);
         }
-        final String finalUrl = url;
-        final long aid = card.aid;
-        final String bvid = card.bvid;
-
-        imageView.setTag(finalUrl);
+        final String url = coverUrl;
+        imageView.setTag(url);
 
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    java.net.URL url = new java.net.URL(finalUrl);
-                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(8000);
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-                    conn.connect();
-
-                    java.io.InputStream is = conn.getInputStream();
-
-                    android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
-                    options.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeStream(is, null, options);
-                    is.close();
-                    conn.disconnect();
-
-                    int targetWidth = 160;
-                    int targetHeight = 90;
-                    int outWidth = options.outWidth;
-                    int outHeight = options.outHeight;
-                    int scale = 1;
-                    if (outWidth > targetWidth || outHeight > targetHeight) {
-                        scale = Math.max(outWidth / targetWidth, outHeight / targetHeight);
-                        if (scale < 1) scale = 1;
-                        if (scale > 8) scale = 8;
-                    }
-
-                    conn = (java.net.HttpURLConnection) url.openConnection();
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(8000);
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-                    conn.connect();
-                    is = conn.getInputStream();
-
-                    options = new android.graphics.BitmapFactory.Options();
-                    options.inSampleSize = scale;
-                    options.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
-                    final android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeStream(is, null, options);
-                    is.close();
-                    conn.disconnect();
-
+                    final Bitmap bitmap = downloadImage(url);
                     if (bitmap != null && getActivity() != null) {
                         mainHandler.post(new Runnable() {
                             @Override
                             public void run() {
-                                if (getActivity() != null && imageView.getTag() != null
-                                        && imageView.getTag().equals(finalUrl)) {
+                                if (getActivity() != null
+                                        && imageView.getTag() != null
+                                        && imageView.getTag().equals(url)) {
                                     imageView.setImageBitmap(bitmap);
-                                    imageView.setTag(bitmap);
-
+                                    final long aid = card.aid;
+                                    final String bvid = card.bvid;
                                     imageView.setOnClickListener(new View.OnClickListener() {
                                         @Override
                                         public void onClick(View v) {
@@ -181,8 +148,6 @@ public class HomeFragment extends Fragment {
                                                 intent.putExtra("aid", aid);
                                             } else if (bvid != null && bvid.length() > 0) {
                                                 intent.putExtra("bvid", bvid);
-                                            } else {
-                                                return;
                                             }
                                             startActivity(intent);
                                         }
@@ -196,5 +161,45 @@ public class HomeFragment extends Fragment {
                 }
             }
         }).start();
+    }
+
+    private Bitmap downloadImage(String urlStr) throws Exception {
+        URL url = new URL(urlStr);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setConnectTimeout(8000);
+        conn.setReadTimeout(8000);
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+        conn.connect();
+
+        InputStream is = conn.getInputStream();
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeStream(is, null, options);
+        is.close();
+        conn.disconnect();
+
+        int targetWidth = 160;
+        int targetHeight = 90;
+        int scale = 1;
+        if (options.outWidth > targetWidth || options.outHeight > targetHeight) {
+            scale = Math.max(options.outWidth / targetWidth, options.outHeight / targetHeight);
+            if (scale < 1) scale = 1;
+            if (scale > 8) scale = 8;
+        }
+
+        conn = (HttpURLConnection) url.openConnection();
+        conn.setConnectTimeout(8000);
+        conn.setReadTimeout(8000);
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+        conn.connect();
+        is = conn.getInputStream();
+
+        options = new BitmapFactory.Options();
+        options.inSampleSize = scale;
+        options.inPreferredConfig = Bitmap.Config.RGB_565;
+        Bitmap bitmap = BitmapFactory.decodeStream(is, null, options);
+        is.close();
+        conn.disconnect();
+        return bitmap;
     }
 }
