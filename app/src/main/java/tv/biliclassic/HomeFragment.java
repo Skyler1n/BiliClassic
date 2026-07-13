@@ -1,5 +1,6 @@
 package tv.biliclassic;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,6 +15,7 @@ public class HomeFragment extends Fragment {
 
     private LinearLayout partitionsContainer;
     private String[] partitionNames = {"动画", "音乐", "游戏", "娱乐", "电影", "电视剧"};
+    private int[] partitionRids = {1, 3, 4, 5, 23, 11};
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -21,13 +23,13 @@ public class HomeFragment extends Fragment {
         View view = inflater.inflate(R.layout.content_home, container, false);
         partitionsContainer = (LinearLayout) view.findViewById(R.id.partitions_container);
 
-        for (String name : partitionNames) {
-            addPartitionSection(name);
+        for (int i = 0; i < partitionNames.length; i++) {
+            addPartitionSection(partitionNames[i], partitionRids[i]);
         }
         return view;
     }
 
-    private void addPartitionSection(final String partitionName) {
+    private void addPartitionSection(final String partitionName, final int rid) {
         LayoutInflater inflater = LayoutInflater.from(getActivity());
         View section = inflater.inflate(R.layout.item_partition_section, partitionsContainer, false);
 
@@ -40,7 +42,13 @@ public class HomeFragment extends Fragment {
         partitionCard.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Toast.makeText(getActivity(), "进入" + partitionName + "分区", Toast.LENGTH_SHORT).show();
+                if (getActivity() == null) {
+                    return;
+                }
+                Intent intent = new Intent(getActivity(), PartitionDetailActivity.class);
+                intent.putExtra("rid", rid);
+                intent.putExtra("name", partitionName);
+                startActivity(intent);
             }
         });
 

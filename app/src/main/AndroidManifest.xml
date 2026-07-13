@@ -55,6 +55,10 @@
 
         <!-- AboutActivity -->
         <activity
+            android:name=".PartitionDetailActivity"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".AboutActivity"
             android:theme="@android:style/Theme.Black.NoTitleBar"
             android:screenOrientation="portrait" />
