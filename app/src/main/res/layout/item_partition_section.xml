@@ -7,25 +7,41 @@
     android:paddingTop="8dp"
     android:weightSum="7">
 
-    <ImageView
-        android:id="@+id/video1_cover"
+    <FrameLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="2"
         android:layout_marginRight="4dp"
-        android:adjustViewBounds="true"
-        android:scaleType="centerCrop"
-        android:src="@drawable/bili_default_image_tv_with_bg" />
+        android:background="@drawable/bili_thumb_boarder"
+        android:padding="3dp">
 
-    <ImageView
-        android:id="@+id/video2_cover"
+        <ImageView
+            android:id="@+id/video1_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:adjustViewBounds="true"
+            android:src="@drawable/bili_default_image_tv_with_bg" />
+
+    </FrameLayout>
+
+    <FrameLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="2"
         android:layout_marginRight="4dp"
-        android:adjustViewBounds="true"
-        android:scaleType="centerCrop"
-        android:src="@drawable/bili_default_image_tv_with_bg" />
+        android:background="@drawable/bili_thumb_boarder"
+        android:padding="3dp">
+
+        <ImageView
+            android:id="@+id/video2_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:adjustViewBounds="true"
+            android:src="@drawable/bili_default_image_tv_with_bg" />
+
+    </FrameLayout>
 
     <FrameLayout
         android:id="@+id/partition_card"
